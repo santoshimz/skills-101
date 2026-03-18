@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manual-screenshot-folder"
+version = "0.1.0"
+description = "Convert 5 local screenshots into cropped numbered JPGs and meta-data.json."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["Pillow"]
+authors = [
+  { name = "Nipuna" }
+]
+keywords = ["screenshots", "pillow", "images", "cropping", "dataset"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "License :: Other/Proprietary License",
+  "Operating System :: OS Independent"
+]
+
+[project.scripts]
+manual-screenshot-folder = "manual_screenshot_folder:main"
