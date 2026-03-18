@@ -11,6 +11,8 @@ from PIL import Image
 
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+CONTENT_BRIGHTNESS_THRESHOLD = 35.0
+DARK_BAND_BRIGHTNESS_THRESHOLD = 12.0
 
 
 def percentile(values: list[float], pct: float) -> float:
@@ -24,6 +26,13 @@ def percentile(values: list[float], pct: float) -> float:
     high = min(low + 1, len(ordered) - 1)
     fraction = rank - low
     return ordered[low] * (1.0 - fraction) + ordered[high] * fraction
+
+
+def mean(values: Iterable[float]) -> float:
+    data = list(values)
+    if not data:
+        return 0.0
+    return sum(data) / len(data)
 
 
 def sample_positions(start: int, stop: int, target_points: int = 180) -> list[int]:
@@ -151,6 +160,75 @@ def fallback_box(width: int, height: int) -> tuple[int, int, int, int]:
     return left, top, right, bottom
 
 
+def detect_top_ui_cut(brightnesses: list[float]) -> int | None:
+    smoothed = smooth(brightnesses, radius=5)
+    run = max(12, len(smoothed) // 60)
+    threshold = max(CONTENT_BRIGHTNESS_THRESHOLD, percentile(smoothed, 60) * 0.65)
+    tolerance = max(10, len(smoothed) // 80)
+
+    for index in range(0, max(1, len(smoothed) // 2)):
+        short_window = smoothed[index : min(len(smoothed), index + run)]
+        long_window = smoothed[index : min(len(smoothed), index + (run * 3))]
+        if mean(short_window) >= threshold and mean(long_window) >= threshold * 0.9:
+            if index >= tolerance:
+                return index
+            return None
+
+    return None
+
+
+def detect_bottom_ui_cut(brightnesses: list[float]) -> int | None:
+    smoothed = smooth(brightnesses, radius=5)
+    run = max(12, len(smoothed) // 60)
+    threshold = max(CONTENT_BRIGHTNESS_THRESHOLD, percentile(smoothed, 60) * 0.65)
+    tolerance = max(10, len(smoothed) // 80)
+
+    for index in range(len(smoothed) - (run * 2), max(run, len(smoothed) // 2), -1):
+        content_rows = smoothed[max(0, index - run) : index]
+        quiet_rows = smoothed[index : min(len(smoothed), index + run)]
+        trailing_rows = smoothed[index : min(len(smoothed), index + (run * 3))]
+        if (
+            mean(content_rows) >= threshold
+            and mean(quiet_rows) <= threshold * 0.45
+            and max(trailing_rows, default=0.0) >= threshold * 0.55
+        ):
+            if len(smoothed) - index >= tolerance:
+                return index
+            return None
+
+    return None
+
+
+def trim_ui_bands(
+    image: Image.Image,
+    left: int,
+    top: int,
+    right: int,
+    bottom: int,
+) -> tuple[int, int]:
+    horizontal_margin = max(0, (right - left) // 4)
+    scan_left = left + horizontal_margin
+    scan_right = right - horizontal_margin
+    if scan_right - scan_left < max(120, (right - left) // 2):
+        scan_left = left
+        scan_right = right
+
+    _, brightnesses, _ = scan_rows(image, scan_left, top, scan_right, bottom)
+
+    for _ in range(2):
+        top_cut = detect_top_ui_cut(brightnesses)
+        if top_cut is None:
+            break
+        top += top_cut
+        _, brightnesses, _ = scan_rows(image, scan_left, top, scan_right, bottom)
+
+    bottom_cut = detect_bottom_ui_cut(brightnesses)
+    if bottom_cut is not None:
+        bottom = top + bottom_cut
+
+    return top, bottom
+
+
 def trim_red_seek_bar(
     image: Image.Image,
     left: int,
@@ -158,15 +236,60 @@ def trim_red_seek_bar(
     right: int,
     bottom: int,
 ) -> int:
-    probe_height = min(100, max(20, (bottom - top) // 4))
+    probe_height = min(160, max(30, (bottom - top) // 3))
     probe_top = max(top, bottom - probe_height)
     energies, brightnesses, red_ratios = scan_rows(image, left, probe_top, right, bottom)
+    cut_row: int | None = None
 
     for offset in range(len(red_ratios) - 1, -1, -1):
-        if red_ratios[offset] >= 0.12 and brightnesses[offset] >= 35:
-            return max(top + 1, probe_top + offset - 2)
+        if red_ratios[offset] >= 0.02 and brightnesses[offset] >= 10:
+            cut_row = max(top + 1, probe_top + offset - 3)
 
-    return bottom
+    return cut_row if cut_row is not None else bottom
+
+
+def refine_crop_box(
+    image: Image.Image,
+    left: int,
+    top: int,
+    right: int,
+    bottom: int,
+) -> tuple[int, int, int, int]:
+    for _ in range(3):
+        cropped = image.crop((left, top, right, bottom))
+        horizontal_margin = max(0, cropped.size[0] // 4)
+        scan_left = horizontal_margin
+        scan_right = cropped.size[0] - horizontal_margin
+        if scan_right - scan_left < max(120, cropped.size[0] // 2):
+            scan_left = 0
+            scan_right = cropped.size[0]
+
+        _, brightnesses, _ = scan_rows(cropped, scan_left, 0, scan_right, cropped.size[1])
+        _, full_brightnesses, red_ratios = scan_rows(cropped, 0, 0, cropped.size[0], cropped.size[1])
+
+        changed = False
+
+        top_cut = detect_top_ui_cut(brightnesses)
+        if top_cut is not None:
+            top += top_cut
+            changed = True
+
+        bottom_cut = detect_bottom_ui_cut(brightnesses)
+        if bottom_cut is not None:
+            bottom = min(bottom, top + bottom_cut)
+            changed = True
+
+        if any(
+            red_ratio >= 0.08 and brightness <= 40
+            for red_ratio, brightness in zip(red_ratios[-3:], full_brightnesses[-3:])
+        ):
+            bottom = max(top + 1, bottom - max(2, cropped.size[1] // 120))
+            changed = True
+
+        if not changed:
+            break
+
+    return left, top, right, bottom
 
 
 def detect_crop_box(image: Image.Image) -> tuple[int, int, int, int]:
@@ -180,13 +303,17 @@ def detect_crop_box(image: Image.Image) -> tuple[int, int, int, int]:
     if bottom - top < int(height * 0.45):
         return fallback_box(width, height)
 
+    top, bottom = trim_ui_bands(rgb, 0, top, width, bottom)
     bottom = trim_red_seek_bar(rgb, 0, top, width, bottom)
+    top, bottom = trim_ui_bands(rgb, 0, top, width, bottom)
 
-    col_start, col_end = find_band(*scan_cols(rgb, 0, top, width, bottom), min_run=max(6, width // 180))
-    left = col_start
-    right = col_end
+    top = min(bottom - 1, top + max(2, height // 300))
+    bottom = max(top + 1, bottom - max(3, height // 200))
 
-    if right - left < int(width * 0.55) or bottom - top < int(height * 0.45):
+    left = 0
+    right = width
+
+    if bottom - top < int(height * 0.35):
         return fallback_box(width, height)
 
     left = max(0, left)
@@ -194,7 +321,34 @@ def detect_crop_box(image: Image.Image) -> tuple[int, int, int, int]:
     right = min(width, right)
     bottom = min(height, bottom)
 
-    return left, top, right, bottom
+    return refine_crop_box(rgb, left, top, right, bottom)
+
+
+def validate_crop_box(image: Image.Image, crop_box: tuple[int, int, int, int]) -> None:
+    left, top, right, bottom = crop_box
+    width, height = image.size
+    if right - left < int(width * 0.45) or bottom - top < int(height * 0.35):
+        raise RuntimeError(f"Crop box is too small: {crop_box}")
+
+    cropped = image.crop(crop_box)
+    horizontal_margin = max(0, cropped.size[0] // 4)
+    scan_left = horizontal_margin
+    scan_right = cropped.size[0] - horizontal_margin
+    if scan_right - scan_left < max(120, cropped.size[0] // 2):
+        scan_left = 0
+        scan_right = cropped.size[0]
+
+    _, brightnesses, _ = scan_rows(cropped, scan_left, 0, scan_right, cropped.size[1])
+    _, full_brightnesses, red_ratios = scan_rows(cropped, 0, 0, cropped.size[0], cropped.size[1])
+    if detect_top_ui_cut(brightnesses) is not None:
+        raise RuntimeError("Detected leftover top UI after cropping.")
+    if detect_bottom_ui_cut(brightnesses) is not None:
+        raise RuntimeError("Detected leftover bottom UI after cropping.")
+    if any(
+        red_ratio >= 0.08 and brightness <= 40
+        for red_ratio, brightness in zip(red_ratios[-3:], full_brightnesses[-3:])
+    ):
+        raise RuntimeError("Detected leftover red seek bar after cropping.")
 
 
 def list_source_images(folder: Path) -> list[Path]:
@@ -239,6 +393,25 @@ def validate_outputs(folder: Path) -> None:
             raise RuntimeError(f"Missing output file: {path.name}")
         with Image.open(path) as image:
             image.verify()
+        with Image.open(path) as image:
+            rgb = image.convert("RGB")
+            horizontal_margin = max(0, rgb.size[0] // 4)
+            scan_left = horizontal_margin
+            scan_right = rgb.size[0] - horizontal_margin
+            if scan_right - scan_left < max(120, rgb.size[0] // 2):
+                scan_left = 0
+                scan_right = rgb.size[0]
+            _, brightnesses, _ = scan_rows(rgb, scan_left, 0, scan_right, rgb.size[1])
+            _, full_brightnesses, red_ratios = scan_rows(rgb, 0, 0, rgb.size[0], rgb.size[1])
+            if detect_top_ui_cut(brightnesses) is not None:
+                raise RuntimeError(f"Validation failed for {path.name}: leftover top UI detected.")
+            if detect_bottom_ui_cut(brightnesses) is not None:
+                raise RuntimeError(f"Validation failed for {path.name}: leftover bottom UI detected.")
+            if any(
+                red_ratio >= 0.08 and brightness <= 40
+                for red_ratio, brightness in zip(red_ratios[-3:], full_brightnesses[-3:])
+            ):
+                raise RuntimeError(f"Validation failed for {path.name}: leftover red seek bar detected.")
 
     metadata_path = folder / "meta-data.json"
     if not metadata_path.exists():
@@ -265,6 +438,7 @@ def process_folder(folder: Path, movie_name: str, keep_originals: bool) -> None:
         output_path = folder / f"{index}.jpg"
         with Image.open(source_path) as image:
             crop_box = detect_crop_box(image)
+            validate_crop_box(image.convert("RGB"), crop_box)
             cropped = image.convert("RGB").crop(crop_box)
             cropped.save(output_path, format="JPEG", quality=95, optimize=True)
         written_files.append(output_path.name)

@@ -190,6 +190,12 @@ This will:
 - create `meta-data.json`
 - delete the original source screenshots after validation
 
+If crop quality is uncertain, prefer:
+
+```bash
+python3 manual_screenshot_folder.py --folder ppc/1396 --movie "Sardaar Gabbar Singh" --keep-originals
+```
+
 To keep the source screenshots:
 
 ```bash
@@ -210,6 +216,12 @@ Remove:
 - popups or notification overlays when possible
 - black bars and empty borders
 
+Treat these as failed crops that must be fixed before cleanup:
+
+- title text plus a dark header band still visible at the top
+- a dark footer band still visible below the movie frame
+- bottom playback controls or the seek bar still visible
+
 ### 4. Validation
 
 After writing the files, verify:
@@ -218,6 +230,9 @@ After writing the files, verify:
 - `meta-data.json` exists
 - the metadata title is correct
 - the JPGs open successfully
+- the top title/header chrome is gone
+- the bottom controls/footer chrome is gone
+- no red seek bar remains
 
 ### 5. Example Screenshot Pattern
 
@@ -230,4 +245,5 @@ Typical inputs look like paused YouTube screenshots of a full movie, where the r
 
 The crop should remove the YouTube chrome and keep the movie frame itself.
 
+If the first pass fails, recrop from the original `Screenshot ...` files instead of editing the generated JPGs.
 Only delete the original `Screenshot ...` files after these checks pass.
