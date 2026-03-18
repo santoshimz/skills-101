@@ -1,5 +1,7 @@
 # Skills 101: Cropping Images
 
+![Skills 101 Cropping Images doodle](./examples/readme-assets/skills-101-cropping-images-doodle.png)
+
 [![CI](https://github.com/santoshimz/skills-examples/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santoshimz/skills-examples/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
@@ -7,6 +9,37 @@
 This is a small, practical `Skills 101` example.
 
 It shows how a good skill turns a natural request into a repeatable workflow with a clean, predictable output.
+
+## Table Of Contents
+
+- [What is a skill?](#what-is-a-skill)
+- [Why is this a good skill example](#why-this-is-a-good-skill-example)
+- [What does this skill teach](#what-the-skill-teaches)
+- [Use this concept in other areas](#use-this-concept-in-other-areas)
+- [What goes in](#what-goes-in)
+- [What comes out](#what-comes-out)
+- [Before and after](#before-and-after)
+- [Requirements](#requirements)
+- [About Pillow](#about-pillow)
+- [Install Python 3](#install-python-3)
+- [Quick start](#quick-start)
+- [Install as a CLI](#install-as-a-cli)
+- [Run tests](#run-tests)
+- [Run quality checks](#run-quality-checks)
+- [Where to keep the skill](#where-to-keep-the-skill)
+- [Skill usage](#skill-usage)
+- [Does it work on macOS, Linux, And Windows?](#does-it-work-on-macos-linux-and-windows)
+- [How do we guarantee Linux And Windows Support?](#how-do-we-guarantee-linux-and-windows-support)
+- [Project anatomy](#project-anatomy)
+- [Community files](#community-files)
+
+## What is a skill?
+
+A skill is a reusable set of instructions that teaches an AI agent how to handle a specific task.
+
+Instead of rewriting the same workflow in every chat, you package the task once and let the agent reuse it when needed.
+
+If you want the full concept and official guidance, see Anthropic's documentation on [Claude Code skills](https://docs.claude.com/en/docs/claude-code/skills).
 
 Turn 5 raw screenshots into a clean folder:
 
@@ -17,7 +50,7 @@ Turn 5 raw screenshots into a clean folder:
 
 Simple in, clean out.
 
-## Why This Is A Good Skill Example
+## Why is this a good skill example
 
 This project works well as a `Skills 101` example because it is:
 
@@ -28,7 +61,7 @@ This project works well as a `Skills 101` example because it is:
 
 The user can ask for the task in plain English, and the result still follows a strict output format every time.
 
-## What The Skill Teaches
+## What does this skill teach
 
 This example shows the core idea behind a skill:
 
@@ -46,7 +79,26 @@ In this case, the workflow:
 
 That is what makes a skill useful. The instructions are reusable, not re-written in every chat.
 
-## What Goes In
+## Use this concept in other areas
+
+The same skill pattern can be used in many other image workflows.
+
+For example, you could create skills to:
+
+- Change black and white images into color photos
+- Add Instagram-style filters to photos
+- Add text overlays to images
+- Resize and compress images for the web
+- Add watermarks to a batch of images
+- Convert images from one format to another
+
+The idea stays the same:
+
+- Define the input clearly
+- Define the output clearly
+- Turn the workflow into reusable instructions
+
+## What goes in
 
 Put exactly 5 screenshots in one folder.
 
@@ -59,7 +111,7 @@ ppc/1402/
   Screenshot 2026-03-17 at 11.15.55 PM.png
 ```
 
-## What Comes Out
+## What comes out
 
 ```text
 ppc/1402/
@@ -81,7 +133,7 @@ ppc/1402/
 }
 ```
 
-## Before And After
+## Before and after
 
 These raw screenshots are tracked in the remote repo under `examples/ppc/1402/`.
 The processed images shown here are the matching cleaned outputs.
@@ -242,7 +294,7 @@ python cropping_images.py --folder ppc/1396 --movie "Sardaar Gabbar Singh" --kee
 
 If your machine uses `py` instead of `python`, replace `python` with `py`.
 
-## Install As A CLI
+## Install as a CLI
 
 If you want a command instead of running the script directly:
 
@@ -264,7 +316,7 @@ python -m pip install .
 cropping-images --folder ppc/1396 --movie "Sardaar Gabbar Singh"
 ```
 
-## Run Tests
+## Run tests
 
 Run the tests after making code changes.
 
@@ -284,7 +336,7 @@ python -m unittest discover -s tests -v
 
 If your machine uses `py` instead of `python`, replace `python` with `py`.
 
-## Run Quality Checks
+## Run quality checks
 
 If you are changing the code, run both linting and tests before opening a PR.
 
@@ -311,7 +363,7 @@ make install-dev
 make check
 ```
 
-## Where To Keep The Skill
+## Where to keep the skill
 
 This repo keeps the skill here:
 
@@ -332,7 +384,7 @@ In short:
 - Tools with skill folders use `SKILL.md`
 - Tools with instruction files use `AGENTS.md` or their own config file
 
-## Skill Usage
+## Skill usage
 
 If this is used as an agent skill, the user does not need to know the Python command.
 
@@ -360,7 +412,7 @@ This is the main `Skills 101` idea:
 - The skill knows the rules
 - The output stays consistent
 
-## Does It Work On macOS, Linux, And Windows?
+## Does it work on macOS, Linux, And Windows?
 
 Yes, it is designed to.
 
@@ -371,7 +423,7 @@ Why:
 - The only dependency is `Pillow`
 - There are no macOS-only shell commands inside the script
 
-## How Do We Guarantee Linux And Windows Support?
+## How do we guarantee Linux And Windows Support?
 
 Docs help, but they do not guarantee anything.
 
@@ -391,7 +443,7 @@ Best practice: add CI that runs the same smoke test on:
 
 Until that is automated, the project is cross-platform by design, not guaranteed by proof.
 
-## Project Anatomy
+## Project anatomy
 
 The project has four key parts:
 
@@ -406,7 +458,7 @@ This is also a useful `Skills 101` pattern:
 - One file runs the workflow
 - One small dependency set supports it
 
-## Community Files
+## Community files
 
 This project also includes the common open-source basics:
 
