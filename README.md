@@ -1,182 +1,54 @@
-# Skills 101 Through A Tiny Automation Project
+# Skills 101: Cropping Images
 
-If you want to understand how skills work, this is a great starter project because it is small, concrete, and easy to test.
+[![CI](https://github.com/santoshimz/skills-examples/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santoshimz/skills-examples/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
 
-The idea is simple: a person drops five screenshots into a folder and asks for a clean dataset. The skill understands the request, runs the workflow, and turns messy inputs into a predictable output.
+This is a small, practical `Skills 101` example.
 
-## Why Skills Matter
+It shows how a good skill turns a natural request into a repeatable workflow with a clean, predictable output.
 
-Skills are powerful because they turn repeated know-how into reusable building blocks.
+Turn 5 raw screenshots into a clean folder:
 
-Instead of rewriting the same long instructions in every conversation, you define the workflow once and reuse it whenever the matching task appears. That gives you a few major benefits:
+- Crops to the visible video frame
+- Saves `1.jpg` to `5.jpg`
+- Creates `meta-data.json`
+- Deletes the original screenshots by default
 
-- reusable across repeated tasks
-- loaded dynamically only when relevant
-- smaller context footprint than carrying every instruction all the time
-- more consistent results for narrow workflows
-- easier maintenance because the logic lives in one place
-- easier onboarding because new people can study one focused example
+Simple in, clean out.
 
-This is one of the biggest advantages of skills: they help keep the main conversation lighter. The agent does not need every specialized workflow in active memory at all times. A well-scoped skill can be brought in when needed, used for one job, and kept out of the way when it is not relevant.
+## Why This Is A Good Skill Example
 
-## What You Learn From This Example
+This project works well as a `Skills 101` example because it is:
 
-This project shows the core idea behind a skill:
+- Easy to explain
+- Easy to test
+- Easy to verify
+- Useful in the real world
 
-- take a natural-language request
-- map it to a repeatable workflow
-- validate the input shape
-- produce structured output every time
+The user can ask for the task in plain English, and the result still follows a strict output format every time.
 
-Instead of teaching skills with a toy "hello world", this example uses a real task:
+## What The Skill Teaches
 
-- crop screenshots to the visible video frame
-- rename them to `1.jpg` through `5.jpg`
-- create `meta-data.json`
-- optionally delete the original source images
+This example shows the core idea behind a skill:
 
-That makes it easier to understand why skills are useful. They are not just prompts. They are reusable instructions wrapped around a job that benefits from consistency.
+- Take a natural-language request
+- Map it to a repeatable process
+- Validate the input
+- Produce standard output
 
-## The Mental Model
+In this case, the workflow:
 
-Think of a skill as a small operational playbook.
+- Crops screenshots to the visible video frame
+- Writes `1.jpg` to `5.jpg`
+- Creates `meta-data.json`
+- Removes the original screenshots
 
-It usually contains:
+That is what makes a skill useful. The instructions are reusable, not re-written in every chat.
 
-- a clear trigger or user intent
-- rules for what inputs are expected
-- steps for how the task should run
-- rules for what output should exist at the end
+## What Goes In
 
-In this example:
-
-- the intent is "turn these raw screenshots into a clean folder"
-- the input is a folder with exactly five images plus a movie name
-- the process is crop, rename, write metadata, and clean up
-- the output is always a folder with `1.jpg` to `5.jpg` and `meta-data.json`
-
-That structure is what makes skills reusable. Once the contract is clear, the same skill can be invoked again and again without re-explaining the full workflow each time.
-
-## Why This Example Works So Well
-
-Good beginner examples have three qualities:
-
-1. the request sounds natural
-2. the result is easy to verify
-3. the workflow has enough structure that automation helps
-
-This project checks all three boxes.
-
-A user can say something like:
-
-```text
-I kept 5 screenshots in `ppc/1402`. Use movie name `Jalsa` and convert them to 1.jpg to 5.jpg with meta-data.json.
-```
-
-That sentence is human-friendly, but the result is still strict and machine-checkable.
-
-## Before And After
-
-One reason this project works well as a teaching example is that the transformation is visual. You can immediately see the value of the workflow.
-
-These are real examples from the repository: raw screenshots from `examples/ppc/1402/` and processed outputs from `ppc/1402/`.
-
-<table>
-  <tr>
-    <td align="center"><strong>Before</strong></td>
-    <td align="center"><strong>After</strong></td>
-  </tr>
-  <tr>
-    <td><img src="./examples/ppc/1402/Screenshot_2026-03-17_at_11.15.06_PM-911e3f61-4891-4235-b068-9719e9fa5275.png" alt="Raw screenshot with player chrome and overlays" width="440" /></td>
-    <td><img src="../ppc/1402/1.jpg" alt="Processed output cropped to the visible movie frame" width="440" /></td>
-  </tr>
-  <tr>
-    <td><img src="./examples/ppc/1402/Screenshot_2026-03-17_at_11.15.11_PM-fa7e058d-8c04-4958-b52c-168a56311347.png" alt="Second raw screenshot with player controls and preview overlay" width="440" /></td>
-    <td><img src="../ppc/1402/2.jpg" alt="Second processed output with cleaner framing" width="440" /></td>
-  </tr>
-</table>
-
-On the left, the raw input includes player chrome, title bars, timelines, and overlays. On the right, the output is cleaner, more focused, and standardized. That kind of obvious transformation is perfect for learning how skills should be designed: narrow task, clear contract, repeatable outcome.
-
-## Anatomy Of The Project
-
-There are four important pieces:
-
-- `SKILL.md` explains when this workflow should be used and what the agent should do
-- `manual_screenshot_folder.py` performs the image processing and file generation
-- `requirements.txt` lists the dependency needed to run the workflow
-- `pyproject.toml` makes the project installable and gives it a CLI entrypoint
-
-This is a useful pattern for many skills:
-
-- one file explains behavior
-- one file performs the task
-- one small set of dependencies supports the implementation
-
-It is also a good reminder that skills are not the same thing as scripts. A script does the work. A skill makes that work discoverable, reusable, and easy to trigger from a natural request.
-
-## What The Workflow Does
-
-Given a folder containing five screenshots, the workflow will:
-
-1. detect the visible frame inside each image
-2. crop away player chrome and surrounding noise
-3. save clean outputs as `1.jpg` through `5.jpg`
-4. write `meta-data.json`
-5. remove the original screenshot files after validation unless told not to
-
-## Try It Locally
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python3 manual_screenshot_folder.py --folder ppc/1396 --movie "Sardaar Gabbar Singh"
-```
-
-If you install the package form instead:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install .
-```
-
-Then use the generated CLI entrypoint with the same `--folder` and `--movie` arguments.
-
-To keep the original files:
-
-```bash
-python3 manual_screenshot_folder.py --folder ppc/1396 --movie "Sardaar Gabbar Singh" --keep-originals
-```
-
-## Example Requests
-
-Natural-language version:
-
-```text
-I kept 5 screenshots in `ppc/1402`. Use movie name `Jalsa` and convert them to 1.jpg to 5.jpg with meta-data.json.
-```
-
-More explicit version:
-
-```text
-I kept 5 screenshots in `ppc/1402`. Use movie name `Jalsa`, crop them to the visible movie frame, create 1.jpg to 5.jpg and meta-data.json, and delete the original Screenshot files afterward.
-```
-
-Structured version:
-
-```text
-process-screenshot-folder
-folder: ppc/1402
-movie: Jalsa
-```
-
-These examples are useful because they show an important skill-design principle: users should be able to speak naturally, but the workflow should still have clear parameters.
-
-## Input And Output
-
-Typical input:
+Put exactly 5 screenshots in one folder.
 
 ```text
 ppc/1402/
@@ -187,7 +59,7 @@ ppc/1402/
   Screenshot 2026-03-17 at 11.15.55 PM.png
 ```
 
-Expected output:
+## What Comes Out
 
 ```text
 ppc/1402/
@@ -199,7 +71,7 @@ ppc/1402/
   meta-data.json
 ```
 
-The metadata file looks like this:
+`meta-data.json`:
 
 ```json
 {
@@ -209,73 +81,338 @@ The metadata file looks like this:
 }
 ```
 
-## What Makes The Workflow Reliable
+## Before And After
 
-The project is intentionally opinionated:
+These raw screenshots are tracked in the remote repo under `examples/ppc/1402/`.
+The processed images shown here are the matching cleaned outputs.
 
-- it expects exactly five source images
-- it prefers screenshot-style filenames
-- it writes standardized output names
-- it always creates the same metadata shape
+<table>
+  <tr>
+    <td align="center"><strong>Before</strong></td>
+    <td align="center"><strong>After</strong></td>
+  </tr>
+  <tr>
+    <td><img src="./examples/ppc/1402/Screenshot_2026-03-17_at_11.15.06_PM-911e3f61-4891-4235-b068-9719e9fa5275.png" alt="Raw screenshot" width="440" /></td>
+    <td><img src="./examples/readme-assets/processed-1.jpg" alt="Processed screenshot" width="440" /></td>
+  </tr>
+  <tr>
+    <td><img src="./examples/ppc/1402/Screenshot_2026-03-17_at_11.15.11_PM-fa7e058d-8c04-4958-b52c-168a56311347.png" alt="Second raw screenshot" width="440" /></td>
+    <td><img src="./examples/readme-assets/processed-2.jpg" alt="Second processed screenshot" width="440" /></td>
+  </tr>
+</table>
 
-That is another lesson from skills design: the more precise the contract, the more dependable the result.
+This visual diff is the best part of the example: the input is messy, the output is standardized, and the result is obvious at a glance.
 
-## Why This Uses Less Context
+## Requirements
 
-Without a skill, you would often repeat the same operational instructions over and over:
+- Python `3.10+`
+- `Pillow`
 
-- what the input folder should contain
-- how many images are expected
-- how files should be renamed
-- what metadata shape should be produced
-- whether originals should be deleted
+## About Pillow
 
-That repetition consumes attention and context space.
+`Pillow` is the Python image library used by this project.
 
-With a skill, those rules live in a reusable definition. The conversation only needs to provide the task-specific details, such as the folder and movie name. This makes the workflow cheaper to reuse mentally and operationally.
+It is responsible for:
+
+- Opening the screenshots
+- Cropping the images
+- Converting them to JPEG
+- Saving the final output files
+
+You do not need to install it manually if you follow the setup steps in this README.
+
+It gets installed when you run:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+On Windows PowerShell, it gets installed when you run:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Those commands read `requirements.txt`, which includes `Pillow`, and install it automatically.
+
+## Install Python 3
+
+### macOS
+
+Option 1:
+
+```bash
+brew install python
+```
+
+Option 2:
+
+Download and install from [python.org](https://www.python.org/downloads/).
+
+Check it:
+
+```bash
+python3 --version
+```
+
+### Linux
+
+Ubuntu / Debian:
+
+```bash
+sudo apt update
+sudo apt install python3 python3-venv python3-pip
+```
+
+Fedora:
+
+```bash
+sudo dnf install python3 python3-pip
+```
+
+Arch:
+
+```bash
+sudo pacman -S python python-pip
+```
+
+Check it:
+
+```bash
+python3 --version
+```
+
+### Windows
+
+Option 1:
+
+```powershell
+winget install Python.Python.3.12
+```
+
+Option 2:
+
+Download and install from [python.org](https://www.python.org/downloads/windows/).
+
+Important: enable `Add Python to PATH` during install.
+
+Check it:
+
+```powershell
+python --version
+```
+
+If `python` does not work, try:
+
+```powershell
+py --version
+```
+
+## Quick Start
+
+### macOS / Linux
+
+```bash
+python3 -m venv .venv          # Create a local virtual environment
+source .venv/bin/activate      # Activate it for this terminal session
+python3 -m pip install -r requirements.txt
+python3 cropping_images.py --folder ppc/1396 --movie "Sardaar Gabbar Singh"
+```
+
+Keep the original screenshots:
+
+```bash
+python3 cropping_images.py --folder ppc/1396 --movie "Sardaar Gabbar Singh" --keep-originals
+```
+
+### Windows PowerShell
+
+```powershell
+python -m venv .venv              # Create a local virtual environment
+.venv\Scripts\Activate.ps1        # Activate it for this PowerShell session
+python -m pip install -r requirements.txt
+python cropping_images.py --folder ppc/1396 --movie "Sardaar Gabbar Singh"
+```
+
+Keep the original screenshots:
+
+```powershell
+python cropping_images.py --folder ppc/1396 --movie "Sardaar Gabbar Singh" --keep-originals
+```
+
+If your machine uses `py` instead of `python`, replace `python` with `py`.
+
+## Install As A CLI
+
+If you want a command instead of running the script directly:
+
+### macOS / Linux
+
+```bash
+python3 -m venv .venv          # Create a local virtual environment
+source .venv/bin/activate      # Activate it for this terminal session
+python3 -m pip install .
+cropping-images --folder ppc/1396 --movie "Sardaar Gabbar Singh"
+```
+
+### Windows
+
+```powershell
+python -m venv .venv              # Create a local virtual environment
+.venv\Scripts\Activate.ps1        # Activate it for this PowerShell session
+python -m pip install .
+cropping-images --folder ppc/1396 --movie "Sardaar Gabbar Singh"
+```
+
+## Run Tests
+
+Run the tests after making code changes.
+
+These tests use the bundled example screenshots and create temporary folders, so your sample files stay untouched.
+
+### macOS / Linux
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+### Windows PowerShell
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+If your machine uses `py` instead of `python`, replace `python` with `py`.
+
+## Run Quality Checks
+
+If you are changing the code, run both linting and tests before opening a PR.
+
+### macOS / Linux
+
+```bash
+python3 -m pip install -e ".[dev]"
+python3 -m ruff check .
+python3 -m unittest discover -s tests -v
+```
+
+### Windows PowerShell
+
+```powershell
+python -m pip install -e ".[dev]"
+python -m ruff check .
+python -m unittest discover -s tests -v
+```
+
+You can also use the `Makefile` on macOS only:
+
+```bash
+make install-dev
+make check
+```
+
+## Where To Keep The Skill
+
+This repo keeps the skill here:
+
+`./.agents/skills/cropping-images/SKILL.md`
+
+That is the most portable choice because it follows the open Agent Skills layout.
+
+If you want to use the same skill with other agents, use the location that matches the tool:
+
+- Cursor: `.agents/skills/cropping-images/SKILL.md` or `.cursor/skills/cropping-images/SKILL.md`
+- Claude Code: `.claude/skills/cropping-images/SKILL.md`
+- GitHub Copilot: Use `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`, or `AGENTS.md` instead of `SKILL.md`
+- Codex: Use `AGENTS.md` in the repo root or nested directories instead of `SKILL.md`
+- Antigravity: Use `AGENTS.md` for shared rules and `GEMINI.md` for Antigravity-specific overrides
 
 In short:
 
-- the general instructions stay in the skill
-- the conversation only carries the current request
-- the task stays focused instead of bloating the whole session
+- Tools with skill folders use `SKILL.md`
+- Tools with instruction files use `AGENTS.md` or their own config file
 
-## Real-World Noise The Workflow Handles
+## Skill Usage
 
-Raw screenshots often include:
+If this is used as an agent skill, the user does not need to know the Python command.
 
-- title bars at the top
-- playback controls at the bottom
-- temporary overlays
-- watermarks inside the frame
+They can simply say:
 
-The workflow is built to crop away the surrounding player UI and keep the visible movie frame as cleanly as possible.
+```text
+I kept 5 screenshots in `ppc/1402`. Use movie name `Jalsa` and convert them to 1.jpg to 5.jpg with meta-data.json.
+```
 
-## How To Think About Extending It
+Other valid styles:
 
-Once you understand this example, you can apply the same pattern to other skills:
+```text
+I kept 5 screenshots in `ppc/1402`. Use movie name `Jalsa`, crop them to the visible movie frame, create 1.jpg to 5.jpg and meta-data.json, and delete the original Screenshot files afterward.
+```
 
-- rename and normalize uploaded assets
-- clean folders before dataset creation
-- convert files from one format to another
-- validate a directory before a larger pipeline runs
+```text
+process-screenshot-folder
+folder: ppc/1402
+movie: Jalsa
+```
 
-The general idea stays the same: pick a narrow problem, define the input contract, define the output contract, and make the steps repeatable.
+This is the main `Skills 101` idea:
 
-## Traits Of A Good Skill
+- The user speaks naturally
+- The skill knows the rules
+- The output stays consistent
 
-This example also highlights what usually makes a skill successful:
+## Does It Work On macOS, Linux, And Windows?
 
-- it solves one clear problem well
-- it is easy to tell when it should be used
-- it accepts a small number of concrete inputs
-- it produces a predictable output shape
-- it can be reused without rewriting the instructions
-- it reduces noise in the rest of the conversation
-- it is easier to improve over time because the behavior is centralized
+Yes, it is designed to.
 
-## Takeaway
+Why:
 
-If you are new to skills, this project is a strong 101 example because it connects a natural request to a clear, testable workflow.
+- The code is pure Python
+- It uses `pathlib`, which is cross-platform
+- The only dependency is `Pillow`
+- There are no macOS-only shell commands inside the script
 
-It teaches the most important idea first: a good skill is not just a clever prompt. It is a dependable operational recipe for doing one useful job well.
+## How Do We Guarantee Linux And Windows Support?
+
+Docs help, but they do not guarantee anything.
+
+A real guarantee needs testing on all three operating systems:
+
+1. install Python `3.10+`
+2. create a virtual environment
+3. install the package
+4. run the tool on a sample folder with 5 screenshots
+5. verify that `1.jpg` to `5.jpg` and `meta-data.json` are created
+
+Best practice: add CI that runs the same smoke test on:
+
+- macOS
+- Linux
+- Windows
+
+Until that is automated, the project is cross-platform by design, not guaranteed by proof.
+
+## Project Anatomy
+
+The project has four key parts:
+
+- `.agents/skills/cropping-images/SKILL.md` explains when the skill should be used
+- `cropping_images.py` does the work
+- `requirements.txt` lists the dependency
+- `pyproject.toml` makes it installable as a package and CLI
+
+This is also a useful `Skills 101` pattern:
+
+- One file explains behavior
+- One file runs the workflow
+- One small dependency set supports it
+
+## Community Files
+
+This project also includes the common open-source basics:
+
+- `LICENSE`
+- `CONTRIBUTING.md`
+- `CHANGELOG.md`
+- `CODE_OF_CONDUCT.md`
+- `SECURITY.md`
+- `.github/workflows/ci.yml`
